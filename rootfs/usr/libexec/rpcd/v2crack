@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/bin/ucode /usr/lib/v2crack/core.uc rpc "$@"

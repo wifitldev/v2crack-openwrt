@@ -1,0 +1,40 @@
+{
+	"luci-app-v2crack": {
+		"description": "Grant access to V2Crack OpenWrt RPC and UCI configuration",
+		"read": {
+			"ubus": {
+				"v2crack": [
+					"status",
+					"list_profiles",
+					"list_interfaces",
+					"check_ip",
+					"inspect_config",
+					"export_profile",
+					"get_logs",
+					"core_info",
+					"system_info"
+				]
+			},
+			"uci": [ "v2crack" ]
+		},
+		"write": {
+			"ubus": {
+				"v2crack": [
+					"start",
+					"stop",
+					"restart",
+					"import",
+					"refresh_group",
+					"manage_group",
+					"select_profile",
+					"ping_profile",
+					"ping_group",
+					"set_option",
+					"clear_logs",
+					"sync_cron"
+				]
+			},
+			"uci": [ "v2crack" ]
+		}
+	}
+}

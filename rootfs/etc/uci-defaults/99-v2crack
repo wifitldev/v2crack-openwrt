@@ -1,0 +1,5 @@
+#!/bin/sh
+rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache 2>/dev/null
+mkdir -p /etc/v2crack /opt/v2crack/bin /var/run/v2crack
+[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd reload 2>/dev/null
+exit 0

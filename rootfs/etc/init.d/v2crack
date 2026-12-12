@@ -1,0 +1,124 @@
+#!/bin/sh /etc/rc.common
+# V2Crack OpenWrt procd service
+
+USE_PROCD=1
+START=95
+STOP=10
+
+CONF_DIR="/etc/v2crack"
+RUN_DIR="/var/run/v2crack"
+LOG_FILE="/tmp/v2crack.log"
+FIREWALL="/usr/lib/v2crack/firewall.sh"
+CORE_UC="/usr/lib/v2crack/core.uc"
+
+log_line() {
+	printf '[%s] [v2crack] [%s] %s\n' "$(date '+%H:%M:%S')" "$1" "$2" >> "$LOG_FILE"
+}
+
+find_core_bin() {
+	local core="$1"
+	if [ "$core" = "sing-box" ]; then
+		for p in /opt/v2crack/bin/sing-box /usr/bin/sing-box; do
+			[ -x "$p" ] && { echo "$p"; return 0; }
+		done
+	else
+		for p in /opt/v2crack/bin/xray /usr/bin/xray; do
+			[ -x "$p" ] && { echo "$p"; return 0; }
+		done
+	fi
+	return 1
+}
+
+start_service() {
+	config_load v2crack
+	local enabled core mode tproxy_port tun_name iface_mode auto_detect_wan selected_ifaces bypass_clients block_quic
+	config_get_bool enabled main enabled 0
+	[ "$enabled" -eq 1 ] || return 0
+
+	config_get core main core 'xray'
+	config_get mode main mode 'tproxy'
+	config_get tproxy_port main tproxy_port '12345'
+	config_get tun_name main tun_name 'v2crack0'
+	config_get iface_mode main iface_mode 'exclude'
+	config_get_bool auto_detect_wan main auto_detect_wan 1
+	config_get selected_ifaces main selected_ifaces ''
+	config_get bypass_clients main bypass_clients ''
+	config_get_bool block_quic main block_quic 0
+
+	local bin
+	bin="$(find_core_bin "$core")"
+	if [ -z "$bin" ]; then
+		logger -t v2crack "Core binary not found for $core"
+		log_line "ERROR" "Core binary not found for $core"
+		return 1
+	fi
+
+	mkdir -p "$CONF_DIR" "$RUN_DIR"
+	local runtime_cfg="$RUN_DIR/config.json"
+
+	log_line "INFO" "Starting V2Crack ($core · $mode)..."
+	if ! /usr/bin/ucode "$CORE_UC" generate "$runtime_cfg" 2>>"$LOG_FILE"; then
+		logger -t v2crack "Failed to generate runtime config"
+		log_line "ERROR" "Failed to generate runtime config"
+		return 1
+	fi
+
+	local asset_dir="/usr/share/xray"
+	[ -f /opt/v2crack/bin/geoip.dat ] && asset_dir="/opt/v2crack/bin"
+	[ -f /usr/share/xray/geoip.dat ] && asset_dir="/usr/share/xray"
+
+	# Validate generated config before applying firewall rules so broken config never breaks internet
+	if [ "$core" = "sing-box" ]; then
+		if ! "$bin" check -c "$runtime_cfg" >>"$LOG_FILE" 2>&1; then
+			logger -t v2crack "sing-box config validation failed; firewall not applied"
+			log_line "ERROR" "sing-box config validation failed; firewall not applied"
+			"$FIREWALL" stop >/dev/null 2>&1
+			return 1
+		fi
+	else
+		if ! XRAY_LOCATION_ASSET="$asset_dir" "$bin" run -test -c "$runtime_cfg" >>"$LOG_FILE" 2>&1; then
+			logger -t v2crack "Xray config validation failed; firewall not applied"
+			log_line "ERROR" "Xray config validation failed; firewall not applied"
+			"$FIREWALL" stop >/dev/null 2>&1
+			return 1
+		fi
+	fi
+
+	"$FIREWALL" stop >/dev/null 2>&1
+
+	procd_open_instance v2crack
+	if [ "$core" = "sing-box" ]; then
+		procd_set_param env GOGC=50
+		procd_set_param command "$bin" run -c "$runtime_cfg"
+	else
+		procd_set_param env XRAY_LOCATION_ASSET="$asset_dir" GOGC=50
+		procd_set_param command "$bin" run -c "$runtime_cfg"
+	fi
+	procd_set_param respawn 3600 5 5
+	procd_set_param limits nofile="65536 65536"
+	procd_set_param stdout 1
+	procd_set_param stderr 1
+	procd_set_param file "$runtime_cfg"
+	procd_close_instance
+
+	"$FIREWALL" start "$mode" "$tproxy_port" "$tun_name" "$iface_mode" "$auto_detect_wan" "$selected_ifaces" "$block_quic" "$bypass_clients" >>"$LOG_FILE" 2>&1 || {
+		logger -t v2crack "Failed to apply firewall rules for mode=$mode"
+		log_line "ERROR" "Failed to apply firewall rules for mode=$mode"
+	}
+}
+
+stop_service() {
+	log_line "INFO" "Stopping V2Crack service..."
+	"$FIREWALL" stop >>"$LOG_FILE" 2>&1
+	rm -f "$RUN_DIR/config.json"
+	log_line "INFO" "V2Crack service stopped"
+}
+
+reload_service() {
+	stop
+	start
+}
+
+service_triggers() {
+	procd_add_reload_trigger "v2crack"
+}

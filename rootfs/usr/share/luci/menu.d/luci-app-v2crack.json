@@ -1,0 +1,52 @@
+{
+	"admin/services/v2crack": {
+		"title": "V2Crack",
+		"order": 60,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [ "luci-app-v2crack" ]
+		}
+	},
+	"admin/services/v2crack/status": {
+		"title": "Подключение",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "v2crack/status"
+		}
+	},
+	"admin/services/v2crack/profiles": {
+		"title": "Профили",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "v2crack/profiles"
+		}
+	},
+	"admin/services/v2crack/routing": {
+		"title": "Маршрутизация",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "v2crack/routing"
+		}
+	},
+	"admin/services/v2crack/logs": {
+		"title": "Логи",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "v2crack/logs"
+		}
+	},
+	"admin/services/v2crack/about": {
+		"title": "О программе",
+		"order": 50,
+		"action": {
+			"type": "view",
+			"path": "v2crack/about"
+		}
+	}
+}
