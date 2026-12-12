@@ -218,6 +218,8 @@ table inet $TABLE_NAME {
 		meta mark $BYPASS_MARK return
 		$bypass_ip_rule
 		fib daddr type local return
+		udp dport 53 return
+		tcp dport 53 return
 		ip daddr @bypass_v4 return
 		ip6 daddr @bypass_v6 return
 		$iface_rule
