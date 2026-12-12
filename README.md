@@ -65,4 +65,4 @@ rm -rf /etc/init.d/v2crack /etc/config/v2crack /etc/v2crack \
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+GNU GPL-3.0 — see [LICENSE](LICENSE).
