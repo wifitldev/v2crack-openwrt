@@ -1681,14 +1681,40 @@ if (ARGV[0] === 'rpc') {
 				}
 			} else if (act === 'rename_group') {
 				let gname = trim('' + (args.name ?? ''));
+				let nextUrl = trim('' + (args.target ?? ''));
 				let target = null;
 				for (let g in cat.groups) if (g.id === args.group && !g.locked) target = g;
-				if (!target) res = { ok: false, error: 'Эту группу нельзя переименовать.' };
+				if (!target) res = { ok: false, error: 'Эту группу нельзя изменить.' };
 				else if (!length(gname) || length(gname) > 90) res = { ok: false, error: 'Введи название от 1 до 90 символов.' };
-				else {
-					target.name = gname;
-					save_catalog(cat);
-					res = { ok: true };
+				else if (length(nextUrl) && (!target.url || !match(nextUrl, /^https:\/\/[^\/\s@]+/i) || match(nextUrl, /^https:\/\/[^\/]*@/i))) {
+					res = { ok: false, error: 'Нужна действительная HTTPS-ссылка без логина/пароля.' };
+				} else {
+					let urlChanged = false;
+					if (length(nextUrl) && nextUrl !== target.url) {
+						let dup = false;
+						for (let g in cat.groups) if (g.id !== target.id && g.url === nextUrl) dup = true;
+						if (dup || nextUrl === COMMUNITY_URL) {
+							res = { ok: false, error: 'Подписка с таким URL уже существует.' };
+							target = null;
+						} else {
+							let oldUrl = target.url;
+							target.url = nextUrl;
+							let mh = match(nextUrl, /^https:\/\/([^\/:?#]+)/i);
+							target.domain = mh ? mh[1] : target.domain;
+							for (let p in cat.profiles) {
+								if (p.group === target.id || (oldUrl && p.subscription === oldUrl)) {
+									p.subscription = nextUrl;
+									p.group = target.id;
+								}
+							}
+							urlChanged = true;
+						}
+					}
+					if (target) {
+						target.name = gname;
+						save_catalog(cat);
+						res = { ok: true, url_changed: urlChanged };
+					}
 				}
 			} else if (act === 'pin_group') {
 				let target = null;

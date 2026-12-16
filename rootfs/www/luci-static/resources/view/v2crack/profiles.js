@@ -62,7 +62,13 @@ function fmtSubInfo(g) {
 	}
 	if (g.last_updated > 0) {
 		var u = new Date(g.last_updated * 1000);
-		if (!isNaN(u.getTime())) parts.push('обн. ' + u.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }));
+		if (!isNaN(u.getTime())) {
+			var dd = String(u.getDate()).padStart(2, '0');
+			var mm = String(u.getMonth() + 1).padStart(2, '0');
+			var hh = String(u.getHours()).padStart(2, '0');
+			var mi = String(u.getMinutes()).padStart(2, '0');
+			parts.push(t('обн. ', 'upd. ') + dd + '.' + mm + ' ' + hh + ':' + mi);
+		}
 	}
 	return parts.join(' · ');
 }
@@ -347,22 +353,26 @@ return view.extend({
 	openRenameGroupModal: function(group) {
 		var self = this;
 		var nameEl = E('input', { type: 'text', value: group.name, style: 'width:100%' });
+		var isSub = group.kind === 'subscription';
+		var urlEl = isSub ? E('input', { type: 'url', placeholder: t('Новый HTTPS-URL подписки (необязательно)', 'New HTTPS subscription URL (optional)'), style: 'width:100%;margin-top:8px' }) : null;
 		var msgEl = E('div', { style: 'margin-top:6px;color:#e74c3c;font-size:13px' });
-		ui.showModal('Переименовать группу', [
-			nameEl, msgEl,
+		ui.showModal(t('Изменить профиль', 'Edit profile'), [
+			nameEl, urlEl || '', msgEl,
 			E('div', { 'class': 'right', style: 'margin-top:12px' }, [
-				E('button', { 'class': 'cbi-button', click: ui.hideModal }, 'Отмена'),
+				E('button', { 'class': 'cbi-button', click: ui.hideModal }, t('Отмена', 'Cancel')),
 				' ',
 				E('button', {
 					'class': 'cbi-button cbi-button-positive',
 					click: ui.createHandlerFn(self, function() {
-						return callManage('rename_group', group.id, nameEl.value, '', '').then(function(r) {
-							if (!r || !r.ok) { msgEl.textContent = (r && r.error) || 'Ошибка.'; return; }
+						var nextUrl = urlEl ? urlEl.value.trim() : '';
+						return callManage('rename_group', group.id, nameEl.value, '', nextUrl).then(function(r) {
+							if (!r || !r.ok) { msgEl.textContent = (r && r.error) || t('Ошибка.', 'Error.'); return; }
 							ui.hideModal();
+							if (r.url_changed) return callRefresh(group.id).then(function() { return self.reloadData(); });
 							return self.reloadData();
 						});
 					})
-				}, 'Сохранить')
+				}, t('Сохранить', 'Save'))
 			])
 		]);
 	},
