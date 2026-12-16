@@ -42,9 +42,10 @@ var STATUS_LABELS = {
 
 function fmtBytes(b) {
 	if (b == null) return '';
-	if (b >= 1e9) return (b / 1e9).toFixed(2) + ' ГБ';
-	if (b >= 1e6) return (b / 1e6).toFixed(1) + ' МБ';
-	if (b >= 1e3) return (b / 1e3).toFixed(1) + ' КБ';
+	if (b >= 1099511627776) return (b / 1099511627776).toFixed(2) + ' ТБ';
+	if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' ГБ';
+	if (b >= 1048576) return (b / 1048576).toFixed(1) + ' МБ';
+	if (b >= 1024) return (b / 1024).toFixed(1) + ' КБ';
 	return b + ' Б';
 }
 
