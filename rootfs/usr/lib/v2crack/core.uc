@@ -418,9 +418,9 @@ function download_subscription(url) {
 	let s = get_uci_settings();
 	let hdrFile = '/tmp/v2crack-sub-hdr-' + time() + '.txt';
 	let bodyFile = '/tmp/v2crack-sub-body-' + time() + '.txt';
-	let hwidFlags = s.send_hwid ? '-H "x-hwid: 8f42b9a1c3d7e056" -H "x-device-model: KG5n" ' : '';
+	let hwidFlags = s.send_hwid ? '-H "x-hwid: 8f42b9a1c3d7e056" -H "x-device-os: Android" -H "x-ver-os: 13" -H "x-device-model: KG5n" ' : '';
 	let cmd = 'curl -fsSL --compressed --max-time 15 --max-redirs 5 --max-filesize 2097152 ' +
-		'-A "Happ/4.10.1" ' + hwidFlags +
+		'-A "Happ/4.13.0" ' + hwidFlags +
 		'-D ' + shell_quote(hdrFile) + ' -o ' + shell_quote(bodyFile) + ' ' + shell_quote(url) + ' 2>&1';
 	let res = run_cmd(cmd);
 	let hdr = fs.readfile(hdrFile) ?? '';
@@ -475,7 +475,7 @@ function import_input(rawInput, groupName) {
 		if (match(text, /^https:\/\/[^\/]*@/i))
 			return { ok: false, error: 'Ссылка на подписку не должна содержать логин/пароль.' };
 		subUrl = text;
-		append_log('Subscription download started (User-Agent: Happ/4.10.1).');
+		append_log('Subscription download started (User-Agent: Happ/4.13.0).');
 		let dl = download_subscription(subUrl);
 		if (!dl.ok) {
 			append_log('Subscription download failed: ' + dl.error);
