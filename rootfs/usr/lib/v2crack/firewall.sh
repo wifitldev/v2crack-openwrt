@@ -42,6 +42,10 @@ build_ip_set_csv() {
 	for item in $(echo "$raw" | tr ',' ' '); do
 		[ -n "$item" ] || continue
 		case "$item" in
+			*.* ) ;;
+			* ) continue ;;
+		esac
+		case "$item" in
 			*[!0-9./]*) continue ;;
 		esac
 		if [ -z "$out" ]; then
@@ -53,9 +57,47 @@ build_ip_set_csv() {
 	echo "$out"
 }
 
+build_ip6_set_csv() {
+	# Converts comma/space-separated IPv6/CIDR into nft list (and resolves IPv6 neighbors of IPv4 clients)
+	local raw="$1"
+	local out="" item mac v6
+	for item in $(echo "$raw" | tr ',' ' '); do
+		[ -n "$item" ] || continue
+		case "$item" in
+			*:*)
+				case "$item" in
+					*[!0-9a-fA-F:/]*) continue ;;
+				esac
+				case ", $out," in
+					*", $item,"*) ;;
+					*) out="${out:+$out, }$item" ;;
+				esac
+				;;
+			*.*)
+				case "$item" in
+					*/*|*[!0-9.]*) continue ;;
+				esac
+				mac="$(ip -4 neigh show "$item" 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="lladdr"){print $(i+1); exit}}')"
+				[ -n "$mac" ] || continue
+				for v6 in $(ip -6 neigh show 2>/dev/null | awk -v m="$mac" 'tolower($0) ~ tolower(m) && $1 !~ /^fe80:/ {print $1}'); do
+					case "$v6" in
+						*[!0-9a-fA-F:]*) continue ;;
+					esac
+					case ", $out," in
+						*", $v6,"*) ;;
+						*) out="${out:+$out, }$v6" ;;
+					esac
+				done
+				;;
+		esac
+	done
+	echo "$out"
+}
+
 stop_fw() {
 	nft delete table inet "$TABLE_NAME" 2>/dev/null
 	nft delete table bridge "${TABLE_NAME}_br" 2>/dev/null
+	ip rule del to 127.0.0.0/8 lookup local pref 80 2>/dev/null
 	ip rule del fwmark "$FWMARK" lookup "$ROUTE_TABLE" 2>/dev/null
 	ip rule del not fwmark "$BYPASS_MARK" lookup "$ROUTE_TABLE" 2>/dev/null
 	ip rule del lookup main suppress_prefixlength 0 pref 90 2>/dev/null
@@ -167,10 +209,14 @@ start_tproxy() {
 
 	apply_bridge_filter "$iface_mode" "$selected_raw"
 
-	local bypass_ip_list bypass_ip_rule=""
+	local bypass_ip_list bypass_ip_rule="" bypass_ip6_list bypass_ip6_rule=""
 	bypass_ip_list="$(build_ip_set_csv "$bypass_clients_raw")"
 	if [ -n "$bypass_ip_list" ]; then
 		bypass_ip_rule="ip saddr { $bypass_ip_list } return"
+	fi
+	bypass_ip6_list="$(build_ip6_set_csv "$bypass_clients_raw")"
+	if [ -n "$bypass_ip6_list" ]; then
+		bypass_ip6_rule="ip6 saddr { $bypass_ip6_list } return"
 	fi
 
 	local quic_rule=""
@@ -217,6 +263,7 @@ table inet $TABLE_NAME {
 		type filter hook prerouting priority mangle; policy accept;
 		meta mark $BYPASS_MARK return
 		$bypass_ip_rule
+		$bypass_ip6_rule
 		fib daddr type local return
 		udp dport 53 return
 		tcp dport 53 return
@@ -255,12 +302,18 @@ start_tun() {
 	fi
 
 	ip link set dev "$tun_name" up 2>/dev/null
+	ip rule add to 127.0.0.0/8 lookup local pref 80
 	ip rule add lookup main suppress_prefixlength 0 pref 90
 	ip rule add not fwmark "$BYPASS_MARK" lookup "$ROUTE_TABLE" pref 100
 	ip route replace default dev "$tun_name" table "$ROUTE_TABLE"
 
+	local wan_dev=""
+	[ "$auto_wan" = "1" ] && wan_dev="$(detect_wan_iface)"
+
 	local tun_combined="$selected_raw"
-	if [ "$iface_mode" = "include" ]; then
+	if [ "$iface_mode" = "exclude" ] && [ -n "$wan_dev" ]; then
+		tun_combined="$wan_dev $tun_combined"
+	elif [ "$iface_mode" = "include" ]; then
 		local br_masters
 		br_masters="$(collect_bridge_masters "$selected_raw")"
 		[ -n "$br_masters" ] && tun_combined="$tun_combined $br_masters"
@@ -279,10 +332,14 @@ start_tun() {
 		fi
 	fi
 
-	local bypass_ip_list bypass_ip_rule=""
+	local bypass_ip_list bypass_ip_rule="" bypass_ip6_list bypass_ip6_rule=""
 	bypass_ip_list="$(build_ip_set_csv "$bypass_clients_raw")"
 	if [ -n "$bypass_ip_list" ]; then
 		bypass_ip_rule="ip saddr { $bypass_ip_list } meta mark set $BYPASS_MARK return"
+	fi
+	bypass_ip6_list="$(build_ip6_set_csv "$bypass_clients_raw")"
+	if [ -n "$bypass_ip6_list" ]; then
+		bypass_ip6_rule="ip6 saddr { $bypass_ip6_list } meta mark set $BYPASS_MARK return"
 	fi
 
 	local quic_rule=""
@@ -294,7 +351,12 @@ start_tun() {
 table inet $TABLE_NAME {
 	chain prerouting {
 		type filter hook prerouting priority mangle; policy accept;
+		meta mark $BYPASS_MARK return
 		$bypass_ip_rule
+		$bypass_ip6_rule
+		fib daddr type local meta mark set $BYPASS_MARK return
+		udp dport 53 meta mark set $BYPASS_MARK return
+		tcp dport 53 meta mark set $BYPASS_MARK return
 		$bypass_mark_rule
 		$quic_rule
 	}
@@ -305,7 +367,7 @@ table inet $TABLE_NAME {
 	}
 }
 EOF
-	fw_log "INFO" "TUN rules applied (dev=$tun_name, mode=$iface_mode, block_quic=$block_quic)"
+	fw_log "INFO" "TUN rules applied (dev=$tun_name, mode=$iface_mode, wan=${wan_dev:-none}, block_quic=$block_quic)"
 }
 
 case "$1" in

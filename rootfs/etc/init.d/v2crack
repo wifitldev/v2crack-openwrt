@@ -102,8 +102,11 @@ start_service() {
 	procd_close_instance
 
 	"$FIREWALL" start "$mode" "$tproxy_port" "$tun_name" "$iface_mode" "$auto_detect_wan" "$selected_ifaces" "$block_quic" "$bypass_clients" >>"$LOG_FILE" 2>&1 || {
-		logger -t v2crack "Failed to apply firewall rules for mode=$mode"
-		log_line "ERROR" "Failed to apply firewall rules for mode=$mode"
+		logger -t v2crack "Failed to apply firewall rules for mode=$mode; stopping core and rolling back"
+		log_line "ERROR" "Failed to apply firewall rules for mode=$mode; stopping core and rolling back"
+		"$FIREWALL" stop >/dev/null 2>&1
+		ubus call service delete '{"name":"v2crack"}' >/dev/null 2>&1
+		return 1
 	}
 }
 
