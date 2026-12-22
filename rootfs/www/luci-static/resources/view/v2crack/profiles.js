@@ -4,6 +4,7 @@
 'require ui';
 'require view.v2crack.qr as qr';
 'require view.v2crack.i18n as i18n';
+'require view.v2crack.flags as flags';
 
 var t = function(ru, en) { return i18n.t(ru, en); };
 
@@ -619,7 +620,7 @@ return view.extend({
 				style: isSelected ? 'background:rgba(46,157,91,0.16);font-weight:600' : ''
 			}, [
 				E('td', { 'class': 'td' }, [
-					E('div', { style: 'word-break:break-word' }, (p.pinned ? '📌 ' : '') + (isSelected ? '✓ ' : '') + p.name),
+					E('div', { 'class': 'v2c-srv-name' }, flags.renderLabel(p.name, (p.pinned ? '📌 ' : '') + (isSelected ? '✓ ' : ''))),
 					E('div', { 'class': 'v2c-meta-chips' }, [ grpTag, protoBadge ])
 				]),
 				E('td', { 'class': 'td', 'data-ping-cell': p.id, style: 'white-space:nowrap' }, self.formatPingCell(p.id)),
@@ -684,6 +685,8 @@ return view.extend({
 
 		var profStyle = E('style', {}, [
 			'.v2c-table-wrap{overflow-x:auto;width:100%}',
+			'.v2c-srv-name{word-break:break-word;display:flex;align-items:center;flex-wrap:wrap;gap:6px}',
+			'.v2c-flag{width:18px;height:18px;border-radius:50%;object-fit:cover;flex:0 0 18px;box-shadow:0 0 0 1px rgba(128,128,128,.32);vertical-align:middle}',
 			'.v2c-meta-chips{font-size:11px;opacity:.78;margin-top:2px}',
 			'.v2c-row-actions{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;align-items:center}',
 			'.v2c-row-actions .cbi-button{padding:2px 8px;font-size:12px;line-height:1.3;min-height:26px}'

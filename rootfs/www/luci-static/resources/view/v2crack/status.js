@@ -5,6 +5,7 @@
 'require ui';
 'require uci';
 'require view.v2crack.i18n as i18n';
+'require view.v2crack.flags as flags';
 
 var t = function(ru, en) { return i18n.t(ru, en); };
 
@@ -38,6 +39,7 @@ return view.extend({
 			'.v2c-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}',
 			'.v2c-ip{font-size:13px;opacity:.9;padding:0 4px}',
 			'.v2c-lang-sel{min-width:auto!important;width:auto!important;padding:4px 8px}',
+			'.v2c-flag{width:16px;height:16px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px rgba(128,128,128,.32);vertical-align:-3px;margin-right:5px}',
 			'.v2c-page .cbi-value-field select,.v2c-page .cbi-value-field input[type="text"]{min-width:250px;max-width:100%}'
 		].join(''));
 
@@ -101,7 +103,7 @@ return view.extend({
 				E('div', { 'class': 'v2c-title' }, [ E('span', {}, 'V2Crack'), statusBadge ]),
 				E('div', { 'class': 'v2c-meta' }, [
 					t('Сервер: ', 'Server: '),
-					E('strong', {}, active ? (active.name + ' · ' + String(active.protocol || '').toUpperCase()) : t('не выбран (открой вкладку «Профили»)', 'not selected (open Profiles tab)'))
+					E('strong', {}, active ? flags.renderLabel(active.name).concat([' · ' + String(active.protocol || '').toUpperCase()]) : t('не выбран (открой вкладку «Профили»)', 'not selected (open Profiles tab)'))
 				]),
 				E('div', { 'class': 'v2c-sub' }, [
 					'Xray: ' + (cores.xray_installed ? (cores.xray_version || t('установлен', 'installed')) : t('не установлен', 'not installed')),

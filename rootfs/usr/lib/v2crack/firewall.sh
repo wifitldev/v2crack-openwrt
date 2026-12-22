@@ -13,7 +13,19 @@ fw_log() {
 }
 
 detect_wan_iface() {
-	ip route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}'
+	local dev=""
+	# Prefer UCI/ubus WAN l3_device so boot-time races never pick br-lan
+	dev="$(ubus call network.interface.wan status 2>/dev/null | sed -n 's/.*"l3_device"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
+	if [ -z "$dev" ]; then
+		dev="$(ubus call network.interface.wan status 2>/dev/null | sed -n 's/.*"device"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n1)"
+	fi
+	if [ -z "$dev" ]; then
+		dev="$(ip route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
+	fi
+	case "$dev" in
+		""|lo|br-lan|lan*|v2crack*) echo "" ;;
+		*) echo "$dev" ;;
+	esac
 }
 
 build_iface_set_csv() {
