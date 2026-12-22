@@ -152,6 +152,8 @@ install_singbox() {
 reload_luci() {
 	log "Clearing LuCI cache and reloading rpcd..."
 	rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache 2>/dev/null || true
+	[ -f /lib/apk/db/installed ] && touch /lib/apk/db/installed 2>/dev/null || true
+	[ -f /usr/lib/opkg/status ] && touch /usr/lib/opkg/status 2>/dev/null || true
 	[ -x /etc/init.d/rpcd ] && /etc/init.d/rpcd restart >/dev/null 2>&1 || true
 	[ -x /etc/init.d/uhttpd ] && /etc/init.d/uhttpd restart >/dev/null 2>&1 || true
 }
