@@ -1574,7 +1574,7 @@ if (ARGV[0] === 'auto_update') {
 }
 
 if (ARGV[0] === 'sync_cron') {
-	let s = load_settings();
+	let s = get_uci_settings();
 	sync_cron_schedule(s.auto_update);
 	exit(0);
 }

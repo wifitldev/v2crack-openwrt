@@ -27,10 +27,15 @@ var COUNTRIES = [
 function isValidIpv4OrCidr(val) {
 	var parts = String(val || '').trim().split('/');
 	if (parts.length > 2 || !parts[0]) return false;
-	if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(parts[0])) return false;
-	if (parts[0].split('.').some(function(n) { return Number(n) > 255; })) return false;
+	var addr = parts[0], maxPrefix = 0;
+	if (/^(?:\d{1,3}\.){3}\d{1,3}$/.test(addr)) {
+		if (addr.split('.').some(function(n) { return Number(n) > 255; })) return false;
+		maxPrefix = 32;
+	} else if (addr.indexOf(':') >= 0 && /^[0-9a-f:.]+$/i.test(addr)) {
+		maxPrefix = 128;
+	} else return false;
 	if (parts.length === 1) return true;
-	return /^\d+$/.test(parts[1]) && Number(parts[1]) >= 0 && Number(parts[1]) <= 32;
+	return /^\d+$/.test(parts[1]) && Number(parts[1]) >= 0 && Number(parts[1]) <= maxPrefix;
 }
 
 function isValidIp(val) {
@@ -133,14 +138,17 @@ return view.extend({
 		}
 
 		var saveIfaces = function(andRestart) {
-			return Promise.all([
-				callSetOption('iface_mode', state.mode),
-				callSetOption('auto_detect_wan', state.autoWan ? '1' : '0'),
-				callSetOption('selected_ifaces', selectedList().join(',')),
-				callSetOption('bypass_clients', bypassClientList().join(',')),
-				callSetOption('block_quic', state.blockQuic ? '1' : '0'),
-				callSetOption('send_hwid', state.sendHwid ? '1' : '0')
-			]).then(function() {
+			var updates = [
+				['iface_mode', state.mode],
+				['auto_detect_wan', state.autoWan ? '1' : '0'],
+				['selected_ifaces', selectedList().join(',')],
+				['bypass_clients', bypassClientList().join(',')],
+				['block_quic', state.blockQuic ? '1' : '0'],
+				['send_hwid', state.sendHwid ? '1' : '0']
+			];
+			return updates.reduce(function(chain, pair) {
+				return chain.then(function() { return callSetOption(pair[0], pair[1]); });
+			}, Promise.resolve()).then(function() {
 				state.dirty = false;
 				if (!andRestart) return;
 				return callStatus().then(function(st) {
