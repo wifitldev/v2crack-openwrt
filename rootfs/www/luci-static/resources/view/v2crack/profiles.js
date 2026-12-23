@@ -533,12 +533,23 @@ return view.extend({
 
 		var searchInput = E('input', {
 			type: 'search',
+			'data-v2c-search': '1',
 			value: this.state.search,
 			placeholder: t('Поиск серверов…', 'Search servers…'),
 			style: 'min-width:170px;flex:1',
 			input: function(ev) {
-				self.state.search = ev.target.value;
-				self.redraw();
+				var el = ev.target;
+				self.state.search = el.value;
+				var pos = el.selectionStart;
+				clearTimeout(self._searchTimer);
+				self._searchTimer = setTimeout(function() {
+					self.redraw();
+					var next = self.container && self.container.querySelector('[data-v2c-search]');
+					if (next) {
+						next.focus();
+						try { next.setSelectionRange(pos, pos); } catch (e) {}
+					}
+				}, 120);
 			}
 		});
 
@@ -685,6 +696,7 @@ return view.extend({
 
 		var profStyle = E('style', {}, [
 			'.v2c-table-wrap{overflow-x:auto;width:100%}',
+			'.v2c-table-wrap tr.tr:not(.table-titles){content-visibility:auto;contain-intrinsic-size:auto 54px}',
 			'.v2c-srv-name{word-break:break-word;display:flex;align-items:center;flex-wrap:wrap;gap:6px}',
 			'.v2c-flag{width:18px;height:18px;border-radius:50%;object-fit:cover;flex:0 0 18px;box-shadow:0 0 0 1px rgba(128,128,128,.32);vertical-align:middle}',
 			'.v2c-meta-chips{font-size:11px;opacity:.78;margin-top:2px}',

@@ -564,6 +564,7 @@ function import_input(rawInput, groupName) {
 		for (let g in cat.groups) {
 			if (g.id === targetGroup || g.url === subUrl) { grp = g; break; }
 		}
+		if (grp) targetGroup = grp.id;
 		if (!grp) {
 			grp = {
 				id: targetGroup,
