@@ -45,6 +45,8 @@ start_service() {
 	config_get bypass_clients main bypass_clients ''
 	config_get_bool block_quic main block_quic 0
 
+	/usr/bin/ucode "$CORE_UC" sync_cron >/dev/null 2>&1 || true
+
 	local bin
 	bin="$(find_core_bin "$core")"
 	if [ -z "$bin" ]; then

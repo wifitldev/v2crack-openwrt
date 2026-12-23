@@ -1283,6 +1283,9 @@ function ping_proxy_multi(list, method, core, fp) {
 	if (!bin) return map(list, p => ({ id: p.id, status: 'coreMissing', ms: 0, method: method }));
 
 	let basePort = 22200 + ((time() * 17 + (clock()[1] % 997)) % 15000);
+	for (let tries = 0; tries < 20 && is_port_listening(basePort); tries++) {
+		basePort = 22200 + ((basePort - 22200 + 37) % 15000);
+	}
 	if (length(list) === 1) {
 		return [ping_proxy_single(list[0], method, core, fp, basePort)];
 	}
@@ -1567,6 +1570,12 @@ if (ARGV[0] === 'generate') {
 
 if (ARGV[0] === 'auto_update') {
 	run_auto_update();
+	exit(0);
+}
+
+if (ARGV[0] === 'sync_cron') {
+	let s = load_settings();
+	sync_cron_schedule(s.auto_update);
 	exit(0);
 }
 

@@ -125,7 +125,9 @@ return view.extend({
 			type: 'checkbox',
 			checked: st.debug_logs ? 'checked' : null,
 			change: function() {
-				callSetOption('debug_logs', debugChk.checked ? '1' : '0');
+				callSetOption('debug_logs', debugChk.checked ? '1' : '0').then(function() {
+					ui.addNotification(null, E('p', t('Уровень логирования сохранён. Перезапусти сервис на вкладке «Статус», чтобы применить.', 'Log level saved. Restart the service on the Status tab to apply.')), 'info');
+				});
 			}
 		});
 

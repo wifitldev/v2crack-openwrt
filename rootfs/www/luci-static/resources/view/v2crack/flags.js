@@ -78,6 +78,7 @@ var DEFS = {
 };
 
 function buildSvgDataUri(cc) {
+	if (cc === 'UK') cc = 'GB';
 	if (CACHE[cc]) return CACHE[cc];
 	var def = DEFS[cc];
 	var body = '';
@@ -140,6 +141,7 @@ return baseclass.extend({
 		var cm = text.match(CODE_PREFIX_RE);
 		if (cm) {
 			var code = cm[1] || cm[2] || cm[3];
+			if (code === 'UK') code = 'GB';
 			if (code && DEFS[code]) {
 				return { code: code, label: text.trim() };
 			}
