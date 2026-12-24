@@ -45,8 +45,8 @@ return view.extend({
 				url: 'https://t.me/v2crackNG'
 			},
 			{
-				title: 'V2CrackPC (Windows)',
-				desc: t('Исходный код и релизы клиента для ПК на GitHub', 'Windows desktop client source code & releases on GitHub'),
+				title: 'v2crackPC (Windows / Linux)',
+				desc: t('Исходный код и релизы клиента для ПК на GitHub', 'Windows & Linux desktop client source code & releases on GitHub'),
 				url: 'https://github.com/wifitldev/v2crackpc'
 			},
 			{
@@ -73,7 +73,7 @@ return view.extend({
 			style,
 			E('div', { 'class': 'v2c-about-card' }, [
 				E('div', { 'class': 'v2c-about-title' }, 'V2Crack OpenWrt'),
-				E('div', { 'class': 'v2c-about-sub' }, t('Версия ', 'Version ') + (sys.version || '0.2.0-beta.1')),
+				E('div', { 'class': 'v2c-about-sub' }, t('Версия ', 'Version ') + (sys.version || '1.0.0')),
 				E('div', { 'class': 'v2c-about-grid' }, linkCards)
 			]),
 			E('div', { 'class': 'v2c-about-card' }, [

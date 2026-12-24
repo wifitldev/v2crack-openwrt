@@ -183,7 +183,7 @@ return view.extend({
 		var btnCopy = E('button', {
 			'class': 'cbi-button cbi-button-neutral',
 			click: function() {
-				var header = '=== V2Crack OpenWrt ' + (sys.version || '0.2.0-beta.1') +
+				var header = '=== V2Crack OpenWrt ' + (sys.version || '1.0.0') +
 					' | ' + (sys.model || 'OpenWrt') + ' (' + (sys.openwrt || '') + ', ' + (sys.target || '') + ')' +
 					' | ' + (st.core || 'xray') + ' (' + (st.mode || 'tproxy') + ') ===\n';
 				copyText(header + rawLogText).then(function(ok) {

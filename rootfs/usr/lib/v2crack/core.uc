@@ -4,7 +4,7 @@
 import * as fs from 'fs';
 import { cursor } from 'uci';
 
-const APP_VERSION = '0.2.0-beta.1';
+const APP_VERSION = '1.0.0';
 const CONF_DIR = '/etc/v2crack';
 const CATALOG_PATH = '/etc/v2crack/profiles.json';
 const LOG_PATH = '/tmp/v2crack.log';
