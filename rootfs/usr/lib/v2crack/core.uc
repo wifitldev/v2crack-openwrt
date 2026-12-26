@@ -627,9 +627,9 @@ function import_input(rawInput, groupName) {
 		}
 	}
 
-	if (subUrl && skipped === 0) {
+	if (subUrl && length(candidates) > 0) {
 		cat.profiles = filter(cat.profiles, (p) => {
-			if (p.subscription !== subUrl || p.group !== targetGroup) return true;
+			if (p.subscription !== subUrl && p.group !== targetGroup) return true;
 			return exists(seenSources, p.source);
 		});
 	}
@@ -1768,8 +1768,26 @@ if (ARGV[0] === 'rpc') {
 				for (let g in cat.groups) if (g.id === args.group && !g.locked) target = g;
 				if (!target) res = { ok: false, error: 'Эту группу нельзя удалить.' };
 				else {
-					for (let p in cat.profiles) {
-						if (p.group === target.id) { p.group = LOCAL_GROUP; p.subscription = null; }
+					if (target.url) {
+						let s = get_uci_settings();
+						let removedActive = false;
+						cat.profiles = filter(cat.profiles, (p) => {
+							let drop = (p.group === target.id || p.subscription === target.url);
+							if (drop && p.id === s.active_profile) removedActive = true;
+							return !drop;
+						});
+						if (removedActive) {
+							let u = cursor();
+							u.load('v2crack');
+							u.set('v2crack', 'main', 'active_profile', '');
+							u.save('v2crack');
+							u.commit('v2crack');
+							if (is_running()) run_cmd('/etc/init.d/v2crack stop >/dev/null 2>&1');
+						}
+					} else {
+						for (let p in cat.profiles) {
+							if (p.group === target.id) { p.group = LOCAL_GROUP; p.subscription = null; }
+						}
 					}
 					cat.groups = filter(cat.groups, g => g.id !== target.id);
 					save_catalog(cat);
